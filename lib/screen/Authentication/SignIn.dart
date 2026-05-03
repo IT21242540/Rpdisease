@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rpskindisease/constants/routes.dart';
 import 'package:rpskindisease/screen/Authentication/SignUp.dart';
-import 'package:rpskindisease/utils/Colors/Colors.dart';
 import 'package:rpskindisease/utils/navigation_utils.dart';
 import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
@@ -33,8 +32,7 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         isLoading = true;
       });
-      UserCredential userCredential =
-          await FirebaseAuth.instance.signInWithEmailAndPassword(
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
@@ -63,26 +61,37 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return InitialLayout(
-      backgroundColor: primaryBackgroundColor,
       body: [
         Column(
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "SignIn",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+              'Welcome back',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
             ),
-            ColumnSpacer(0.05),
-            Image.asset("assets/images/login.png"),
-            // SizedBox(
-            //   height: ScreenUtils.height * 0.3,
-            //   width: ScreenUtils.width,
-            //   child: Image.asset("assets/images/login.png"),
-            // ),
+            const SizedBox(height: 4),
+            Text(
+              'Sign in to continue caring for your pet',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.35,
+              ),
+            ),
+            ColumnSpacer(0.04),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/images/login.png'),
+            ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 20),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -91,7 +100,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   children: [
                     CustomTextFormField(
                       autovalidate: true,
-                      prefixIcon: Icons.email,
+                      prefixIcon: Icons.email_outlined,
                       obscure: false,
                       controller: emailController,
                       labelText: 'Email address',
@@ -99,24 +108,25 @@ class _SignInScreenState extends State<SignInScreen> {
                           ? "Email address can't be empty"
                           : null,
                     ),
-                    // SizedBox(height: getScreenHeight(context) * 0.02),
                     ColumnSpacer(0.02),
                     CustomTextFormField(
                       autovalidate: true,
-                      prefixIcon: Icons.password,
+                      prefixIcon: Icons.lock_outline_rounded,
                       obscure: true,
                       controller: passwordController,
                       labelText: 'Password',
                       validator: (value) =>
                           value!.isEmpty ? "Password can't be empty" : null,
                     ),
-                    // SizedBox(height: getScreenHeight(context) * 0.01),
                     ColumnSpacer(0.01),
                     Align(
-                        alignment: Alignment.topRight,
-                        child: Text("Forget Password?")),
-                    // SizedBox(height: getScreenHeight(context) * 0.05),
-                    ColumnSpacer(0.05),
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {},
+                        child: const Text('Forgot password?'),
+                      ),
+                    ),
+                    ColumnSpacer(0.03),
                     LoadingButton(
                       isLoading: isLoading,
                       onPressed: () {
@@ -124,28 +134,26 @@ class _SignInScreenState extends State<SignInScreen> {
                           signInUser(context);
                         }
                       },
-                      label: 'SignIn',
+                      label: 'Sign in',
                     ),
-
                     ColumnSpacer(0.02),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text("Don't Have an Account ?"),
-                        RowSpacer(0.02),
-                        // SizedBox(
-                        //   width: getScreenHeight(context) * 0.02,
-                        // ),
-                        GestureDetector(
-                          onTap: () {
+                        Text(
+                          "Don't have an account?",
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        TextButton(
+                          onPressed: () {
                             Get.to(() => SignUpScreen());
                           },
-                          child: Text(
-                            "SignUp",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        )
+                          child: const Text('Sign up'),
+                        ),
                       ],
                     )
                   ],

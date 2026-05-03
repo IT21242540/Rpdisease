@@ -17,7 +17,6 @@ class ProfileScreen extends StatelessWidget {
     final String? photoUrl = user?.photoURL;
 
     return Scaffold(
-      backgroundColor: bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),

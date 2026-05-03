@@ -30,7 +30,7 @@ class Router {
     switch (settings.name) {
       case ScreenRoutes.toOnboardingScreen:
         return MaterialPageRoute(
-          builder: (_) => OnboardingScreen(),
+          builder: (_) => const OnboardingScreen(),
           settings: settings,
         );
       case ScreenRoutes.toSigninScreen:
@@ -45,13 +45,13 @@ class Router {
         );
       case ScreenRoutes.toBottomNavbar:
         return MaterialPageRoute(
-          builder: (_) => BottomNavigationScreen(),
+          builder: (_) => const BottomNavigationScreen(),
           settings: settings,
         );
 
       case ScreenRoutes.toDogSkinDiseaseIdentify:
         return MaterialPageRoute(
-          builder: (_) => DogSkinDiseaseIdentifyScreen(),
+          builder: (_) => const DogSkinDiseaseIdentifyScreen(),
           settings: settings,
         );
       case ScreenRoutes.toSplashScreen:

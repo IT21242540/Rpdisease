@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get_navigation/src/root/get_material_app.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:rpskindisease/constants/api.dart';
-import 'package:rpskindisease/screen/Onboarding/on_boarding_screen.dart';
 import 'package:rpskindisease/constants/routes.dart' as routes;
+import 'package:rpskindisease/theme/app_theme.dart';
 import 'package:rpskindisease/utils/log_util.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,12 +40,7 @@ class MyApp extends StatelessWidget {
       //         : routes.ScreenRoutes.toSigninScreen)
       //     : routes.ScreenRoutes.toOnboardingScreen,
       initialRoute: routes.ScreenRoutes.toSplashScreen,
-      theme: ThemeData(
-        colorScheme:
-            ColorScheme.fromSeed(seedColor: Colors.orangeAccent.shade200),
-        useMaterial3: true,
-      ),
-      home: OnboardingScreen(),
+      theme: AppTheme.light,
     );
   }
 }

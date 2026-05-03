@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:rpskindisease/constants/api.dart';
-import 'package:rpskindisease/constants/colors.dart';
 import 'package:rpskindisease/data/demo.dart';
 import 'package:rpskindisease/constants/shared_preferences.dart';
 import 'package:rpskindisease/screen/dog_medicine_suggestion/dog_medicine_suggest.dart';
@@ -18,7 +17,10 @@ import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:rpskindisease/widgets/LoadingButton/loading_button.dart';
+import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/widgets/snakbar/snakbar.dart';
+import 'package:rpskindisease/widgets/ui/image_source_sheet.dart';
+import 'package:rpskindisease/widgets/ui/image_upload_card.dart';
 
 class DogSkinDiseaseIdentifyScreen extends StatefulWidget {
   const DogSkinDiseaseIdentifyScreen({super.key});
@@ -198,33 +200,32 @@ class _DogSkinDiseaseIdentifyScreenState
     String dogDisease =
         await SharedPreferencesHelper.getString("local_storage_dog_disease") ??
             "";
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text("Your Disease"),
+      builder: (dialogContext) => AppAlertDialog(
+        icon: const Icon(Icons.medical_information_rounded, size: 32),
+        title: const Text('Your condition result'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              // leading: Icon(Icons.medical_information_outlined),
-              title: Text(dogDisease),
-              onTap: () {},
+            Text(
+              dogDisease,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
             ),
-            ListTile(
-              // leading: Icon(Icons.medical_information_outlined),
-              title: TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    Future.delayed(Duration(milliseconds: 300), () {
-                      if (mounted) {
-                        _showPickerDialogOption();
-                      }
-                    });
-                    // _showPickerDialogOption();
-                    // popScreen(context);
-                  },
-                  child: Text("View")),
-              onTap: () {},
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (mounted) {
+                    _showPickerDialogOption();
+                  }
+                });
+              },
+              child: const Text('View next steps'),
             ),
           ],
         ),
@@ -233,138 +234,68 @@ class _DogSkinDiseaseIdentifyScreenState
   }
 
   void _showImagePickerOptions() {
-    showModalBottomSheet(
-      context: context,
-      builder: (BuildContext context) {
-        return Container(
-          padding: EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text('Choose an option',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 20),
-              ListTile(
-                leading: Icon(Icons.camera_alt),
-                title: Text('Take a Photo'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.photo_library),
-                title: Text('Select from Gallery'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    showImageSourceBottomSheet(
+      context,
+      title: 'Add skin photo',
+      subtitle: 'Capture the affected area or choose from your gallery.',
+      onCamera: () => _pickImage(ImageSource.camera),
+      onGallery: () => _pickImage(ImageSource.gallery),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: bgColor,
-        title: Text("Skin Disease Prediction"),
+        title: const Text('Skin condition check'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
-            child: Column(
-              children: <Widget>[
-                GestureDetector(
-                  onTap: _showImagePickerOptions,
-                  child: Center(
-                    child: Container(
-                      width: 350,
-                      height: 350,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: _image == null
-                          ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text("Tap to Select Image"),
-                                  SizedBox(height: 10),
-                                  Icon(
-                                    Icons.image,
-                                    size: 50,
-                                    color: Colors.grey[600],
-                                  ),
-                                ],
-                              ),
-                            )
-                          : Stack(
-                              children: [
-                                Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    image: DecorationImage(
-                                      image: FileImage(_image!),
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 5,
-                                  right: 5,
-                                  child: GestureDetector(
-                                    onTap: _removeImage,
-                                    child: CircleAvatar(
-                                      radius: 12,
-                                      backgroundColor: Colors.red,
-                                      child: Icon(
-                                        Icons.close,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Photo + symptoms',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                ColumnSpacer(0.03),
-                CustomTextFormField(
-                    maxLines: 4,
-                    hintText: "Symptoms Of  Dog ",
-                    controller: _factorsControllers,
-                    labelText: "Symptoms",
-                    obscure: false),
-
-                ColumnSpacer(0.03),
-                LoadingButton(
-                  isLoading: _isLoading,
-                  onPressed: () {
-                    _uploadSkinDiseasePrediction();
-                    // _showPickerDialogOption();
-                    // if (_formKey.currentState!.validate()) {
-                    //   signInUser(context);
-                    // }
-                  },
-                  label: 'Submit',
-                )
-
-                // CustomElevatedButton(
-                //     onPressed: _uploadImage,
-                //     label: 'Continue',
-                //   )
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Upload a clear image of the skin issue and describe what you are seeing (itching, redness, odor, etc.).',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ImageUploadCard(
+                image: _image,
+                onTap: _showImagePickerOptions,
+                onRemove: _removeImage,
+                placeholderTitle: 'Add a skin photo',
+                placeholderSubtitle: 'Fill the frame with the affected area',
+              ),
+              ColumnSpacer(0.03),
+              CustomTextFormField(
+                maxLines: 4,
+                hintText: 'e.g. red patches on belly, scratching for 3 days…',
+                controller: _factorsControllers,
+                labelText: 'Symptoms & notes',
+                obscure: false,
+              ),
+              ColumnSpacer(0.03),
+              LoadingButton(
+                isLoading: _isLoading,
+                onPressed: _uploadSkinDiseasePrediction,
+                label: 'Analyze',
+              ),
+            ],
           ),
         ),
       ),
@@ -374,19 +305,19 @@ class _DogSkinDiseaseIdentifyScreenState
 //! Go to Mikki or Jumpu POP up
 
   void _showPickerDialogOption() {
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text("Select Option"),
+      builder: (dialogContext) => AppAlertDialog(
+        title: const Text('What would you like to do?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.medical_information_outlined),
-              title: Text("Suggest Medicine"),
+              leading: const Icon(Icons.medication_rounded),
+              title: const Text('Suggest medicine'),
               onTap: () {
                 Navigator.pop(dialogContext);
-                Future.delayed(Duration(milliseconds: 300), () {
+                Future.delayed(const Duration(milliseconds: 300), () {
                   if (mounted) {
                     setState(() {
                       isSuggestFood = false;
@@ -397,11 +328,11 @@ class _DogSkinDiseaseIdentifyScreenState
               },
             ),
             ListTile(
-              leading: const Icon(Icons.food_bank_outlined),
-              title: const Text("Analyze Food Suitability"),
+              leading: const Icon(Icons.restaurant_rounded),
+              title: const Text('Analyze food suitability'),
               onTap: () {
                 Navigator.pop(dialogContext);
-                Future.delayed(Duration(milliseconds: 300), () {
+                Future.delayed(const Duration(milliseconds: 300), () {
                   if (mounted) {
                     setState(() {
                       isSuggestFood = true;
@@ -440,24 +371,24 @@ class _DogSkinDiseaseIdentifyScreenState
           .toList();
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (BuildContext dialogContext) {
-        // Use dialogContext
-        return AlertDialog(
-          title: Text("Select Your Dog"),
+        return AppAlertDialog(
+          title: const Text('Select your dog'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: dogs.map((dog) {
               return ListTile(
-                title: Text(dog["name"]),
+                leading: const CircleAvatar(
+                  child: Icon(Icons.pets_rounded),
+                ),
+                title: Text(dog["name"] as String),
                 onTap: () {
-                  // Close the dialog before making API calls
                   Navigator.pop(dialogContext);
-                  // Ensure widget is still mounted before navigation
-                  Future.delayed(Duration(milliseconds: 300), () {
+                  Future.delayed(const Duration(milliseconds: 300), () {
                     if (mounted) {
-                      fetchDogDetailsAndNavigate(context, dog["id"]);
+                      fetchDogDetailsAndNavigate(context, dog["id"].toString());
                     }
                   });
                 },

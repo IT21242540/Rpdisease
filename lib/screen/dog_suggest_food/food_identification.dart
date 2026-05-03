@@ -9,10 +9,12 @@ import 'package:rpskindisease/constants/api.dart';
 import 'package:rpskindisease/constants/shared_preferences.dart';
 import 'package:rpskindisease/utils/log_util.dart';
 import 'package:rpskindisease/utils/navigation_utils.dart';
-import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/Drop_Down/drop_down.dart';
 import 'package:rpskindisease/widgets/LoadingButton/loading_button.dart';
+import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/widgets/snakbar/snakbar.dart';
+import 'package:rpskindisease/widgets/ui/image_source_sheet.dart';
+import 'package:rpskindisease/widgets/ui/image_upload_card.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:rpskindisease/data/demo.dart';
@@ -320,154 +322,95 @@ class _FoodIDentificationScreenState extends State<FoodIDentificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text("Food Identification"),
+        title: const Text('Food identification'),
       ),
       body: SafeArea(
-          child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GestureDetector(
-                onTap: _showImagePickerOptions,
-                child: Center(
-                  child: Container(
-                    width: 350,
-                    height: 350,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: _image == null
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text("Tap to Select Image"),
-                                SizedBox(height: 10),
-                                Icon(
-                                  Icons.image,
-                                  size: 50,
-                                  color: Colors.grey[600],
-                                ),
-                              ],
-                            ),
-                          )
-                        : Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  image: DecorationImage(
-                                    image: FileImage(_image!),
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                top: 5,
-                                right: 5,
-                                child: GestureDetector(
-                                  onTap: _removeImage,
-                                  child: CircleAvatar(
-                                    radius: 12,
-                                    backgroundColor: Colors.red,
-                                    child: Icon(
-                                      Icons.close,
-                                      color: Colors.white,
-                                      size: 16,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+              Text(
+                'Check if a meal suits your dog',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              ColumnSpacer(0.3),
+              const SizedBox(height: 6),
+              Text(
+                'Upload a clear photo of the food. We will identify it, check allergies, and suggest alternatives if needed.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ImageUploadCard(
+                image: _image,
+                onTap: _showImagePickerOptions,
+                onRemove: _removeImage,
+                placeholderTitle: 'Add a food photo',
+                placeholderSubtitle: 'Good lighting helps the model read ingredients',
+              ),
+              const SizedBox(height: 28),
               LoadingButton(
                 isLoading: _isLoading,
-                onPressed: () {
-                  _runFoodApiFlow();
-                  // _uploadSkinDiseasePrediction();
-                  // if (_formKey.currentState!.validate()) {
-                  //   signInUser(context);
-                  // }
-                },
-                label: _isLoading ? _loadingText : 'Submit',
+                onPressed: _runFoodApiFlow,
+                label: _isLoading ? _loadingText : 'Analyze food',
               ),
             ],
           ),
         ),
-      )),
+      ),
     );
   }
 
   void _showImagePickerOptions() {
-    showModalBottomSheet(
-      context: context,
-      builder: (BuildContext context) {
-        return Container(
-          padding: EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text('Choose an option', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 20),
-              ListTile(
-                leading: Icon(Icons.camera_alt),
-                title: Text('Take a Photo'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.photo_library),
-                title: Text('Select from Gallery'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    showImageSourceBottomSheet(
+      context,
+      title: 'Add a food photo',
+      subtitle: 'Use your camera or pick from your gallery.',
+      onCamera: () => _pickImage(ImageSource.camera),
+      onGallery: () => _pickImage(ImageSource.gallery),
     );
   }
 
   void showErrorPopup(BuildContext context, String errorMessage) {
-    showDialog(
+    final scheme = Theme.of(context).colorScheme;
+    showAppDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+        return AppAlertDialog(
+          icon: Icon(
+            Icons.error_outline_rounded,
+            size: 36,
+            color: scheme.error,
           ),
+          iconColor: scheme.error,
           title: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 60, // Centered error icon
-              ),
-              SizedBox(height: 10),
               Text(
-                "Warning",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                'Warning',
                 textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
               ),
-              ColumnSpacer(0.02),
+              const SizedBox(height: 8),
               Text(
-                "Food Type : ${identifiedFood.toString()}",
-                style: TextStyle(fontSize: 15),
-              )
+                'Food type: ${identifiedFood.toString()}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
             ],
           ),
           content: Text(
@@ -477,7 +420,7 @@ class _FoodIDentificationScreenState extends State<FoodIDentificationScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text("OK"),
+              child: const Text('OK'),
             ),
           ],
         );
@@ -486,11 +429,11 @@ class _FoodIDentificationScreenState extends State<FoodIDentificationScreen> {
   }
 
   void ShowPlacesPopUp(BuildContext parentcontext) async {
-    showDialog(
+    showAppDialog(
       context: parentcontext,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Show The Relative Places"),
+        return AppAlertDialog(
+          title: const Text('Show the relative places'),
           content: SingleChildScrollView(
             child: Form(
               key: _formKeypopup,
@@ -527,21 +470,19 @@ class _FoodIDentificationScreenState extends State<FoodIDentificationScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text("Cancel"),
+              child: const Text('Cancel'),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: () {
                 if (_formKeypopup.currentState!.validate()) {
                   showTopSnackBar(
                       parentcontext,
                       "Please use Submit to run food recommendation flow.",
                       Colors.orangeAccent);
-                  // predictLocations();
                   popScreen(context);
-                  // saveDogData(context);
                 }
               },
-              child: Text("Save"),
+              child: const Text('Save'),
             ),
           ],
         );
@@ -570,57 +511,68 @@ class _FoodIDentificationScreenState extends State<FoodIDentificationScreen> {
             responseData["alternative_food"] ??
             "")
         .toString();
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+        final scheme = Theme.of(context).colorScheme;
+        return AppAlertDialog(
+          icon: Icon(
+            isSuitable ? Icons.check_circle_outline_rounded : Icons.cancel_outlined,
+            size: 36,
+            color: isSuitable ? scheme.tertiary : scheme.error,
           ),
-          title: Column(
-            children: [
-              Icon(
-                isSuitable ? Icons.check_circle_outline : Icons.error_outline,
-                color: isSuitable ? Colors.green : Colors.red,
-                size: 60, // Centered icon
-              ),
-              SizedBox(height: 10),
-              Text(
-                isSuitable ? "Suitable Food Found" : "Not Suitable",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ],
+          iconColor: isSuitable ? scheme.tertiary : scheme.error,
+          title: Text(
+            isSuitable ? 'Suitable food found' : 'Not suitable',
+            textAlign: TextAlign.center,
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 isSuitable
-                    ? "This food is suitable for the pet."
-                    : "This food is not suitable for the pet.",
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ? 'This food is suitable for the pet.'
+                    : 'This food is not suitable for the pet.',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
                 textAlign: TextAlign.center,
               ),
               if (isSuitable && suggestedFood.isNotEmpty) ...[
-                SizedBox(height: 8),
-                Text("Food: $suggestedFood", textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  'Food: $suggestedFood',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
               ],
               if (!isSuitable && alternativeFood.isNotEmpty) ...[
-                SizedBox(height: 8),
-                Text("Suggested food: $alternativeFood",
-                    textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  'Suggested food: $alternativeFood',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
               ],
               if (reason.isNotEmpty) ...[
-                SizedBox(height: 8),
-                Text("Reason: $reason", textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  'Reason: $reason',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                ),
               ]
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text("OK"),
+              child: const Text('OK'),
             ),
           ],
         );

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:rpskindisease/widgets/AuthReusable/Button.dart';
-import 'package:rpskindisease/widgets/loader/custom_loader.dart';
 
 class LoadingButton extends StatelessWidget {
   final bool isLoading;
@@ -8,19 +7,55 @@ class LoadingButton extends StatelessWidget {
   final String label;
 
   const LoadingButton({
-    Key? key,
+    super.key,
     required this.isLoading,
     required this.onPressed,
     required this.label,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
-    return isLoading
-        ? Center(child: CustomWaveLoader())
-        : CustomElevatedButton(
-            onPressed: onPressed,
-            label: label,
-          );
+    if (isLoading) {
+      final scheme = Theme.of(context).colorScheme;
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: FilledButton(
+              onPressed: null,
+              style: Theme.of(context).filledButtonTheme.style,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return CustomElevatedButton(
+      onPressed: onPressed,
+      label: label,
+    );
   }
 }

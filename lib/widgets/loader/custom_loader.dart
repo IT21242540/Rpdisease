@@ -35,9 +35,10 @@ class CustomWaveLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: SpinKitWave(
-        color: Colors.brown,
+        color: scheme.primary,
         size: size,
         type: SpinKitWaveType.center,
       ),

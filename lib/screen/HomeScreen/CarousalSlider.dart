@@ -26,21 +26,31 @@ class CustomCarouselSlider extends StatelessWidget with ResponsiveLayoutMixin {
         options: CarouselOptions(
           autoPlay: true,
           enlargeCenterPage: true,
+          enlargeFactor: 0.14,
           height: carouselHeight,
           aspectRatio: 16 / 9,
-          autoPlayInterval: Duration(seconds: 3),
-          autoPlayAnimationDuration: Duration(milliseconds: 800),
-          viewportFraction: 0.88,
+          autoPlayInterval: const Duration(seconds: 4),
+          autoPlayAnimationDuration: const Duration(milliseconds: 720),
+          viewportFraction: 0.9,
+          padEnds: true,
         ),
         items: imageList.map((imageUrl) {
           return Builder(
             builder: (BuildContext context) {
+              final scheme = Theme.of(context).colorScheme;
               return Container(
                 width: MediaQuery.of(context).size.width,
-                margin: EdgeInsets.symmetric(horizontal: 5.0),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(10.0),
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                   image: DecorationImage(
                     image: AssetImage(imageUrl),
                     fit: BoxFit.cover,

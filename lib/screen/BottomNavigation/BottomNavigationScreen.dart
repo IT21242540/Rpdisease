@@ -6,17 +6,18 @@ import 'package:rpskindisease/screen/HomeScreen/HomeScreen.dart';
 import 'package:rpskindisease/screen/ProfileScreen/ProfileScreen.dart';
 import 'package:rpskindisease/screen/dog_skin_disease/dog_skin_disease_identification.dart';
 import 'package:rpskindisease/screen/history/prediction_history_screen.dart';
-import 'package:rpskindisease/utils/Colors/Colors.dart';
 
 class BottomNavigationScreen extends StatefulWidget {
+  const BottomNavigationScreen({super.key});
+
   @override
-  _BottomNavigationScreenState createState() => _BottomNavigationScreenState();
+  State<BottomNavigationScreen> createState() => _BottomNavigationScreenState();
 }
 
 class _BottomNavigationScreenState extends State<BottomNavigationScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  int _selectedIndex = 0; // Track the selected index manually
+  int _selectedIndex = 0;
 
   final List<String> _tabs = ["Home", "Disease", "History", "Profile"];
 
@@ -32,51 +33,58 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen>
     super.dispose();
   }
 
+  void _goToTab(int index) {
+    if (index < 0 || index >= _tabs.length) return;
+    setState(() {
+      _selectedIndex = index;
+      _tabController.animateTo(index);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: TabBarView(
         controller: _tabController,
         physics: const NeverScrollableScrollPhysics(),
         children: [
           HomeScreenPage(
-            onNavigateToDisease: () {
-              setState(() {
-                _selectedIndex = 1;
-                _tabController.animateTo(1);
-              });
-            },
+            onNavigateToDisease: () => _goToTab(1),
+            onNavigateToTab: _goToTab,
           ),
-          DogSkinDiseaseIdentifyScreen(),
+          const DogSkinDiseaseIdentifyScreen(),
           const PredictionHistoryScreen(),
-          ProfileScreen(),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: MotionTabBar(
         initialSelectedTab: _tabs[_selectedIndex],
         labels: _tabs,
         icons: const [
-          Icons.home,
-          Icons.medical_information,
+          Icons.home_rounded,
+          Icons.medical_information_rounded,
           Icons.history_rounded,
-          Icons.person,
+          Icons.person_rounded,
         ],
         tabSize: 50,
-        tabBarHeight: 60,
-        textStyle: const TextStyle(
-          color: Colors.blueGrey,
-          fontWeight: FontWeight.bold,
+        tabBarHeight: 64,
+        textStyle: TextStyle(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          fontSize: 11,
         ),
-        tabIconColor: Colors.blueGrey,
-        tabIconSize: 28.0,
-        tabIconSelectedSize: 26.0,
-        tabSelectedColor: primaryButtonColor,
-        tabIconSelectedColor: Colors.white,
-        tabBarColor: Colors.white,
+        tabIconColor: scheme.onSurfaceVariant,
+        tabIconSize: 26.0,
+        tabIconSelectedSize: 24.0,
+        tabSelectedColor: scheme.primary,
+        tabIconSelectedColor: scheme.onPrimary,
+        tabBarColor: scheme.surfaceContainerHighest,
         onTabItemSelected: (int index) {
           setState(() {
-            _selectedIndex = index; // Update selected index
-            _tabController.index = index; // Change TabController index
+            _selectedIndex = index;
+            _tabController.index = index;
           });
         },
       ),

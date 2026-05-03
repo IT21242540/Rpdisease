@@ -18,6 +18,7 @@ import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
 import 'package:rpskindisease/widgets/Drop_Down/drop_down.dart';
 import 'package:rpskindisease/widgets/containers/custom_dog_widget.dart';
+import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/screen/dog_detail/dog_detail_screen.dart';
 import 'package:rpskindisease/widgets/loader/custom_loader.dart';
 import 'package:rpskindisease/widgets/snakbar/snakbar.dart';
@@ -382,34 +383,31 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
 
   //?Search By Voice or Immage Option
   void _showPickerDialogOption() {
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text("Select Option"),
+      builder: (dialogCtx) => AppAlertDialog(
+        title: const Text('Select option'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.audio_file),
-              title: Text("By Voice"),
+              leading: const Icon(Icons.audio_file_rounded),
+              title: const Text('By voice'),
               onTap: () {
-                Future.delayed(Duration(milliseconds: 100), () {
+                Future.delayed(const Duration(milliseconds: 100), () {
                   _pickAudioFile();
                 });
-
-                // _pickImage(ImageSource.camera);
-                Navigator.pop(context);
+                Navigator.pop(dialogCtx);
               },
             ),
             ListTile(
               leading: const Icon(Icons.image_rounded),
-              title: const Text("By Image"),
+              title: const Text('By image'),
               onTap: () {
-                Future.delayed(Duration(milliseconds: 100), () {
+                Future.delayed(const Duration(milliseconds: 100), () {
                   _showPickerDialog();
                 });
-
-                Navigator.pop(context);
+                Navigator.pop(dialogCtx);
               },
             ),
           ],
@@ -421,21 +419,21 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
   //? Image Picker
 
   void _showPickerDialog() {
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Pick Image"),
+      builder: (dialogCtx) => AppAlertDialog(
+        title: const Text('Pick image'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.camera),
-              title: const Text("Camera"),
+              leading: const Icon(Icons.camera_alt_rounded),
+              title: const Text('Camera'),
               onTap: () => _pickImage(ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text("Gallery"),
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Gallery'),
               onTap: () => _pickImage(ImageSource.gallery),
             ),
           ],
@@ -447,28 +445,33 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
 //! CRUD OPERATION>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 //! Delete Dog
   void showDeleteConfirmationDialog(BuildContext context, String dogId) {
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Delete Dog"),
-          content: Text("Are you sure you want to delete this dog?"),
+      builder: (BuildContext dialogCtx) {
+        final scheme = Theme.of(context).colorScheme;
+        return AppAlertDialog(
+          icon: Icon(Icons.pets_rounded, color: scheme.error, size: 32),
+          iconColor: scheme.error,
+          title: const Text('Delete dog'),
+          content: const Text(
+            'Are you sure you want to delete this dog from your list?',
+          ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-              },
-              child: Text("Cancel"),
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () async {
                 await deleteDog(dogId);
-                Navigator.of(context).pop(); // Close the dialog
+                if (!dialogCtx.mounted) return;
+                Navigator.of(dialogCtx).pop();
                 showTopSnackBar(
-                    context, "Dog deleted successfully!", Colors.red);
+                    context, 'Dog deleted successfully!', Colors.red);
                 moveToScreen(context, ScreenRoutes.toBottomNavbar);
               },
-              child: Text("Delete", style: TextStyle(color: Colors.red)),
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              child: const Text('Delete'),
             ),
           ],
         );
@@ -494,11 +497,12 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
         await SharedPreferencesHelper.getString("local_storage_dog_breed") ??
             "";
     breedController.text = _dogBreed;
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Add New Dog"),
+      builder: (BuildContext dialogCtx) {
+        return AppAlertDialog(
+          icon: const Icon(Icons.add_circle_outline_rounded, size: 32),
+          title: const Text('Add new dog'),
           content: SingleChildScrollView(
             child: Form(
               key: _formKey,
@@ -594,38 +598,32 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
                       return null;
                     },
                   )
-                  // TextField(
-                  //   controller: weightController,
-                  //   decoration: InputDecoration(labelText: "Weight"),
-                  //   keyboardType: TextInputType.number,
-                  // ),
                 ],
               ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text("Cancel"),
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: _isSavingDog
                   ? null
                   : () {
-                if (_formKey.currentState!.validate()) {
-                  saveDogData(context);
-                }
-              },
+                      if (_formKey.currentState!.validate()) {
+                        saveDogData(dialogCtx);
+                      }
+                    },
               child: _isSavingDog
                   ? const SizedBox(
-                      width: 16,
-                      height: 16,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
                       ),
                     )
-                  : Text("Save"),
+                  : const Text('Save'),
             ),
           ],
         );
@@ -633,7 +631,7 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
     );
   }
 
-  Future<void> saveDogData(BuildContext context) async {
+  Future<void> saveDogData(BuildContext dialogContext) async {
     // if (breedController.text.isEmpty || nameController.text.isEmpty) {
     //   showTopSnackBar(
     //       context, "Breed and Name are required!", Colors.redAccent);
@@ -680,9 +678,11 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
           "local_storage_dog_gender", genderSelectedValue.toString());
       await SharedPreferencesHelper.setString(
           "local_storage_dog_weight", weightController.text.toString());
-      Navigator.pop(context);
-      showTopSnackBar(context, "Dog added successfully!", Colors.green);
-      moveToScreen(context, ScreenRoutes.toBottomNavbar);
+      Navigator.pop(dialogContext);
+      if (mounted) {
+        showTopSnackBar(context, "Dog added successfully!", Colors.green);
+        moveToScreen(context, ScreenRoutes.toBottomNavbar);
+      }
     } finally {
       if (mounted) {
         setState(() {

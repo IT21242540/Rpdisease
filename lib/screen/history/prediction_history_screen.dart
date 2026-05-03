@@ -48,17 +48,9 @@ class _PredictionHistoryScreenState extends State<PredictionHistoryScreen> {
             .toList(growable: false);
 
     return Scaffold(
-      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: bgColor,
-        elevation: 0,
         title: const Text(
           'History',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.black87,
-          ),
         ),
         centerTitle: false,
       ),
@@ -74,10 +66,9 @@ class _PredictionHistoryScreenState extends State<PredictionHistoryScreen> {
               const SizedBox(height: 4),
               Text(
                 'Review past predictions for your pets.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                ),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 16),
               _buildFilterRow(),

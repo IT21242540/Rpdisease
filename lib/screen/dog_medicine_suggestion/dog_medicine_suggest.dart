@@ -7,6 +7,7 @@ import 'package:rpskindisease/utils/log_util.dart';
 import 'package:rpskindisease/utils/navigation_utils.dart';
 import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
+import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/widgets/Drop_Down/drop_down.dart';
 import 'package:rpskindisease/widgets/LoadingButton/loading_button.dart';
 import 'package:rpskindisease/widgets/loader/custom_loader.dart';
@@ -462,11 +463,12 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
   void _showPlacesLoader() {
     if (!mounted) return;
     _isPlacesLoaderVisible = true;
-    showDialog(
+    showAppDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => Center(
-        child: CustomWaveLoader(size: 18),
+      builder: (_) => AppLoadingDialog(
+        message: 'Finding places…',
+        child: CustomWaveLoader(size: 28),
       ),
     );
   }
@@ -480,37 +482,45 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
 //! Show POP UPSS
   void showMedicinePopup(
       BuildContext context, List<dynamic> treatments, List<dynamic> remedies) {
-    showDialog(
+    showAppDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text("Recommended Treatment"),
+      builder: (dialogCtx) {
+        return AppAlertDialog(
+          title: const Text('Recommended treatment'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("🩺 Conventional Treatment:",
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              ...treatments.map((treatment) => Text("- $treatment")).toList(),
-              const SizedBox(height: 8),
-              const Text("🌿 Natural Remedies:",
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              ...remedies.map((remedy) => Text("- $remedy")).toList(),
+              const Text(
+                'Conventional treatment',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              ...treatments.map((treatment) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $treatment'),
+                  )),
+              const SizedBox(height: 14),
+              const Text(
+                'Natural remedies',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              ...remedies.map((remedy) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $remedy'),
+                  )),
             ],
           ),
           actions: [
-            TextButton(
-                onPressed: () {
-                  // Navigator.pop(context);
-                  popScreen(context);
-                  ShowPlacesPopUp(context);
-                  // Future.delayed(Duration(milliseconds: 300), () {
-                  //   if (mounted) {
-                  //     ShowPlacesPopUp(context);
-                  //   }
-                  // });
-                },
-                child: Text("View Places ")),
+            FilledButton(
+              onPressed: () {
+                popScreen(dialogCtx);
+                ShowPlacesPopUp(context);
+              },
+              child: const Text('View places'),
+            ),
           ],
         );
       },
@@ -518,11 +528,11 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
   }
 
   void ShowPlacesPopUp(BuildContext parentcontext) async {
-    showDialog(
+    showAppDialog(
       context: parentcontext,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Show The Relative Places"),
+        return AppAlertDialog(
+          title: const Text('Shop locations'),
           content: SingleChildScrollView(
             child: Form(
               key: _formKeypopup,
@@ -592,27 +602,26 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text("Cancel"),
+              child: const Text('Cancel'),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: _isPlacesLoading
                   ? null
                   : () async {
-                if (_formKeypopup.currentState!.validate()) {
-                  Navigator.pop(context);
-                  await predictLocations();
-                }
-              },
+                      if (_formKeypopup.currentState!.validate()) {
+                        Navigator.pop(context);
+                        await predictLocations();
+                      }
+                    },
               child: _isPlacesLoading
                   ? const SizedBox(
-                      width: 16,
-                      height: 16,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
                       ),
                     )
-                  : Text("Save"),
+                  : const Text('Save'),
             ),
           ],
         );
@@ -625,11 +634,11 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
     List<dynamic> majorityMatches = responseData["majority_matches"];
     List<dynamic> missingItems = responseData["missing_items"];
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Shop Availability"),
+        return AppAlertDialog(
+          title: const Text('Shop availability'),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,7 +681,7 @@ class _DogMediceSuggestionState extends State<DogMediceSuggestion> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text("Close"),
+              child: const Text('Close'),
             ),
           ],
         );

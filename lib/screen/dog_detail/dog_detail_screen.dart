@@ -9,6 +9,7 @@ import 'package:rpskindisease/utils/navigation_utils.dart';
 import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
 import 'package:rpskindisease/widgets/Drop_Down/drop_down.dart';
+import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/widgets/snakbar/snakbar.dart';
 
 class DogDetailScreen extends StatefulWidget {
@@ -118,22 +119,25 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
   }
 
   Future<void> _deletePet() async {
-    final confirm = await showDialog<bool>(
+    final scheme = Theme.of(context).colorScheme;
+    final confirm = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Delete pet"),
+      builder: (ctx) => AppAlertDialog(
+        icon: Icon(Icons.delete_outline_rounded, color: scheme.error, size: 32),
+        iconColor: scheme.error,
+        title: const Text('Delete pet'),
         content: const Text(
-          "Are you sure you want to remove this pet? This cannot be undone.",
+          'Are you sure you want to remove this pet? This cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Cancel"),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: primaryRedColor),
-            child: const Text("Delete"),
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
+            child: const Text('Delete'),
           ),
         ],
       ),

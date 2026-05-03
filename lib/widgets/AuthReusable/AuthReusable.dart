@@ -1,7 +1,6 @@
 // ignore_for_file: prefer_const_constructors
 
 import 'package:flutter/material.dart';
-import 'package:rpskindisease/utils/Colors/Colors.dart';
 
 class CustomTextFormField extends StatelessWidget {
   final TextEditingController controller;
@@ -30,11 +29,20 @@ class CustomTextFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final baseDecoration = Theme.of(context).inputDecorationTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(labelText),
-        SizedBox(height: 8),
+        Text(
+          labelText,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
+        ),
+        const SizedBox(height: 8),
         TextFormField(
           readOnly: readOnly,
           keyboardType: textInputType,
@@ -45,24 +53,11 @@ class CustomTextFormField extends StatelessWidget {
           controller: controller,
           maxLines: maxLines,
           decoration: InputDecoration(
-            hintText: hintText,
-            filled: true,
-            fillColor: authTextFormFillColor,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.0),
-              borderSide:
-                  BorderSide(color: HexColor("#ef9e5c")), // Purple border
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.0),
-              borderSide: BorderSide(color: HexColor("#ef9e5c")),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.0),
-              borderSide: BorderSide(color: HexColor("#ef9e5c")),
-            ),
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-          ),
+            hintText: hintText.isEmpty ? null : hintText,
+            prefixIcon: prefixIcon != null
+                ? Icon(prefixIcon, color: scheme.primary.withOpacity(0.85))
+                : null,
+          ).applyDefaults(baseDecoration),
           validator: validator,
         ),
       ],
