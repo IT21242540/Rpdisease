@@ -37,6 +37,9 @@ class DogSkinDiseaseIdentifyScreen extends StatefulWidget {
 
 class _DogSkinDiseaseIdentifyScreenState
     extends State<DogSkinDiseaseIdentifyScreen> {
+  static const int _symptomsMinLength = 30;
+
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _factorsControllers = TextEditingController();
   File? _image;
   final ImagePicker _picker = ImagePicker();
@@ -187,10 +190,7 @@ class _DogSkinDiseaseIdentifyScreenState
       showTopSnackBar(context, "Please Upload the Image!", Colors.redAccent);
       return;
     }
-    if (_factorsControllers.text.trim().isEmpty) {
-      showTopSnackBar(context, "Please Add Symptoms", Colors.redAccent);
-      return;
-    }
+    final String symptoms = _factorsControllers.text.trim();
 
     setState(() {
       _isLoading = true;
@@ -263,7 +263,7 @@ class _DogSkinDiseaseIdentifyScreenState
 
         Map<String, dynamic> requestBody = {
           "image": imageDataUri,
-          "symptoms": _factorsControllers.text.trim(),
+          "symptoms": symptoms,
         };
 
         final String predictTextUrl = _buildApiUrl("/jatheesan/predict-text");
@@ -382,7 +382,9 @@ class _DogSkinDiseaseIdentifyScreenState
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-          child: Column(
+          child: Form(
+            key: _formKey,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
@@ -393,8 +395,8 @@ class _DogSkinDiseaseIdentifyScreenState
               ),
               const SizedBox(height: 6),
             Text(
-              'Upload a clear image of the skin issue and describe what you are seeing (itching, redness, odor, etc.). '
-              'Optional: tap the mic on the field below to dictate symptom notes.',
+              'Upload a clear photo and describe symptoms in detail (at least $_symptomsMinLength characters). '
+              'Optional: tap the mic to dictate.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 height: 1.4,
@@ -411,10 +413,21 @@ class _DogSkinDiseaseIdentifyScreenState
               ColumnSpacer(0.03),
               CustomTextFormField(
                 maxLines: 4,
+                autovalidate: true,
                 hintText: 'e.g. red patches on belly, scratching for 3 days…',
                 controller: _factorsControllers,
                 labelText: 'Symptoms & notes',
                 obscure: false,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isEmpty) {
+                    return 'Add symptom details';
+                  }
+                  if (v.length < _symptomsMinLength) {
+                    return 'Enter at least $_symptomsMinLength characters (${v.length}/$_symptomsMinLength)';
+                  }
+                  return null;
+                },
                 suffixIcon: IconButton(
                   tooltip:
                       _speechListen ? 'Stop dictation' : 'Dictate notes (optional)',
@@ -432,13 +445,19 @@ class _DogSkinDiseaseIdentifyScreenState
               ColumnSpacer(0.03),
               LoadingButton(
                 isLoading: _isLoading,
-                onPressed: _uploadSkinDiseasePrediction,
+                onPressed: () {
+                  if (!(_formKey.currentState?.validate() ?? false)) {
+                    return;
+                  }
+                  _uploadSkinDiseasePrediction();
+                },
                 label: 'Analyze',
               ),
             ],
           ),
         ),
       ),
+    ),
     );
   }
 

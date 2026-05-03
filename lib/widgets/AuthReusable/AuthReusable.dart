@@ -14,6 +14,7 @@ class CustomTextFormField extends StatelessWidget {
   final int maxLines;
   final bool readOnly;
   final Widget? suffixIcon;
+  final int? maxLength;
 
   const CustomTextFormField({
     required this.controller,
@@ -27,6 +28,7 @@ class CustomTextFormField extends StatelessWidget {
     this.hintText = "",
     this.maxLines = 1,
     this.readOnly = false,
+    this.maxLength,
   });
 
   @override
@@ -54,6 +56,7 @@ class CustomTextFormField extends StatelessWidget {
           obscureText: obscure,
           controller: controller,
           maxLines: maxLines,
+          maxLength: maxLength,
           decoration: InputDecoration(
             hintText: hintText.isEmpty ? null : hintText,
             prefixIcon: prefixIcon != null
