@@ -13,6 +13,7 @@ import 'package:rpskindisease/data/demo.dart';
 import 'package:rpskindisease/constants/shared_preferences.dart';
 import 'package:rpskindisease/utils/log_util.dart';
 import 'package:rpskindisease/utils/navigation_utils.dart';
+import 'package:rpskindisease/utils/breed_stock_images.dart';
 import 'package:rpskindisease/utils/spacers/screen_size_calculator.dart';
 import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
@@ -179,7 +180,10 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
                                 context, dogs[index]["id"]);
                           },
                           child: CustomDogCardWidget(
-                            imagePath: dogs[index]["image"],
+                            imagePath: resolveDogImageUrl(
+                              breed: dogs[index]["breed"]?.toString(),
+                              storedImageUrl: dogs[index]["image"]?.toString(),
+                            ),
                             title: dogs[index]["name"],
                             subtitle: dogs[index]["breed"],
                           ),
@@ -632,22 +636,45 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
   }
 
   Future<void> saveDogData(BuildContext dialogContext) async {
-    // if (breedController.text.isEmpty || nameController.text.isEmpty) {
-    //   showTopSnackBar(
-    //       context, "Breed and Name are required!", Colors.redAccent);
-
-    //   return;
-    // }
+    if (!mounted) return;
 
     setState(() {
       _isSavingDog = true;
     });
+
+    showAppDialog(
+      context: context,
+      barrierDismissible: false,
+      useRootNavigator: true,
+      builder: (_) => AppLoadingDialog(
+        message: 'Saving your pet…',
+        child: CustomWaveLoader(size: 28),
+      ),
+    );
+
+    final NavigatorState rootNav = Navigator.of(context, rootNavigator: true);
+    var loaderPopped = false;
+
+    void dismissSavingLoader() {
+      if (loaderPopped) return;
+      loaderPopped = true;
+      rootNav.pop();
+    }
+
     try {
       FirebaseFirestore firestore = FirebaseFirestore.instance;
-      User? user = FirebaseAuth.instance.currentUser;
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        dismissSavingLoader();
+        if (mounted) {
+          showTopSnackBar(context, 'You must be signed in to add a pet.', Colors.red);
+        }
+        return;
+      }
+
       String newDogId = firestore
           .collection("users")
-          .doc(user!.uid)
+          .doc(user.uid)
           .collection("dogs")
           .doc()
           .id;
@@ -659,8 +686,10 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
           .doc(newDogId)
           .set({
         "breed": breedController.text,
-        "image":
-            "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+        "image": resolveDogImageUrl(
+          breed: breedController.text,
+          storedImageUrl: null,
+        ),
         "name": nameController.text,
         "age":
             ageController.text.isNotEmpty ? int.parse(ageController.text) : null,
@@ -678,10 +707,20 @@ class _DogSwipeScreenState extends State<DogSwipeScreen> {
           "local_storage_dog_gender", genderSelectedValue.toString());
       await SharedPreferencesHelper.setString(
           "local_storage_dog_weight", weightController.text.toString());
-      Navigator.pop(dialogContext);
+
+      dismissSavingLoader();
+      if (!mounted) return;
+      if (dialogContext.mounted) {
+        Navigator.pop(dialogContext);
+      }
+      if (!context.mounted) return;
+      showTopSnackBar(context, "Dog added successfully!", Colors.green);
+      moveToScreen(context, ScreenRoutes.toBottomNavbar);
+    } catch (e, st) {
+      AppLogger.error('Error saving dog to Firestore: $e', st);
+      dismissSavingLoader();
       if (mounted) {
-        showTopSnackBar(context, "Dog added successfully!", Colors.green);
-        moveToScreen(context, ScreenRoutes.toBottomNavbar);
+        showTopSnackBar(context, 'Could not save pet. Try again.', Colors.red);
       }
     } finally {
       if (mounted) {

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
@@ -21,6 +23,9 @@ import 'package:rpskindisease/widgets/dialogs/app_alert_dialog.dart';
 import 'package:rpskindisease/widgets/snakbar/snakbar.dart';
 import 'package:rpskindisease/widgets/ui/image_source_sheet.dart';
 import 'package:rpskindisease/widgets/ui/image_upload_card.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 class DogSkinDiseaseIdentifyScreen extends StatefulWidget {
   const DogSkinDiseaseIdentifyScreen({super.key});
@@ -32,17 +37,124 @@ class DogSkinDiseaseIdentifyScreen extends StatefulWidget {
 
 class _DogSkinDiseaseIdentifyScreenState
     extends State<DogSkinDiseaseIdentifyScreen> {
-  TextEditingController _factorsControllers = TextEditingController();
+  final TextEditingController _factorsControllers = TextEditingController();
   File? _image;
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = false;
   final bool _useImageOnlyPredictionApi = true;
+
+  final SpeechToText _speechToText = SpeechToText();
+  final FlutterTts _flutterTts = FlutterTts();
+  bool _speechReady = false;
+  bool _speechListen = false;
 
   bool isSuggestFood = false;
 
   @override
   void initState() {
     super.initState();
+    _initVoiceFeatures();
+  }
+
+  @override
+  void dispose() {
+    _speechToText.stop();
+    _flutterTts.stop();
+    _factorsControllers.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initVoiceFeatures() async {
+    try {
+      _speechReady = await _speechToText.initialize(
+        onStatus: (String status) {
+          if (status == 'done' || status == 'notListening') {
+            if (mounted) setState(() => _speechListen = false);
+          }
+        },
+        onError: (SpeechRecognitionError error) {
+          AppLogger.error('Speech recognition error: ${error.errorMsg}');
+          if (mounted) setState(() => _speechListen = false);
+        },
+      );
+      await _flutterTts.setLanguage('en-US');
+    } on MissingPluginException catch (e, st) {
+      AppLogger.warning(
+        'speech_to_text / TTS native plugin not loaded. This usually means the app '
+        'was hot-restarted after adding voice packages. Fix: stop the app, uninstall '
+        'it from the device, run "flutter clean" then "flutter pub get", and run a '
+        'full install again (do not rely on hot reload for new native plugins). $e',
+      );
+      AppLogger.error('Voice features init failed: $e', st);
+      _speechReady = false;
+    } catch (e, st) {
+      AppLogger.error('Voice features init failed: $e', st);
+      _speechReady = false;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleSymptomVoiceInput() async {
+    if (!_speechReady) {
+      if (mounted) {
+        showTopSnackBar(
+          context,
+          'Voice unavailable. Reinstall the app after flutter clean (hot reload cannot load new plugins), then allow microphone.',
+          Colors.orange,
+        );
+      }
+      return;
+    }
+    if (_speechListen) {
+      await _speechToText.stop();
+      if (mounted) setState(() => _speechListen = false);
+      return;
+    }
+    setState(() => _speechListen = true);
+    try {
+      await _speechToText.listen(
+        onResult: (SpeechRecognitionResult result) {
+          if (!mounted || !result.finalResult) return;
+          final spoken = result.recognizedWords.trim();
+          if (spoken.isEmpty) return;
+          final current = _factorsControllers.text.trimRight();
+          final spacer = current.isEmpty ? '' : ' ';
+          final updated = '$current$spacer$spoken';
+          _factorsControllers.text = updated;
+          _factorsControllers.selection =
+              TextSelection.collapsed(offset: updated.length);
+          setState(() {});
+        },
+        listenFor: const Duration(seconds: 45),
+        pauseFor: const Duration(seconds: 5),
+        listenOptions: SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: true,
+          listenMode: ListenMode.dictation,
+        ),
+      );
+    } catch (e, st) {
+      AppLogger.error('Could not start voice input: $e', st);
+      if (mounted) {
+        setState(() => _speechListen = false);
+        showTopSnackBar(
+          context,
+          'Could not start microphone. Check permissions and try again.',
+          Colors.orange,
+        );
+      }
+    }
+  }
+
+  Future<void> _speakText(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    try {
+      await _flutterTts.stop();
+      await _flutterTts.speak(trimmed);
+    } catch (e, st) {
+      AppLogger.error('TTS error: $e', st);
+    }
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -209,11 +321,25 @@ class _DogSkinDiseaseIdentifyScreenState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              dogDisease,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    dogDisease,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Read aloud (optional)',
+                  onPressed: dogDisease.trim().isEmpty
+                      ? null
+                      : () => _speakText(dogDisease),
+                  icon: const Icon(Icons.volume_up_rounded),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
             FilledButton(
@@ -266,13 +392,14 @@ class _DogSkinDiseaseIdentifyScreenState
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                'Upload a clear image of the skin issue and describe what you are seeing (itching, redness, odor, etc.).',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
+            Text(
+              'Upload a clear image of the skin issue and describe what you are seeing (itching, redness, odor, etc.). '
+              'Optional: tap the mic on the field below to dictate symptom notes.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
               ),
+            ),
               const SizedBox(height: 18),
               ImageUploadCard(
                 image: _image,
@@ -288,6 +415,19 @@ class _DogSkinDiseaseIdentifyScreenState
                 controller: _factorsControllers,
                 labelText: 'Symptoms & notes',
                 obscure: false,
+                suffixIcon: IconButton(
+                  tooltip:
+                      _speechListen ? 'Stop dictation' : 'Dictate notes (optional)',
+                  onPressed: _toggleSymptomVoiceInput,
+                  icon: Icon(
+                    _speechListen ? Icons.stop_circle_rounded : Icons.mic_rounded,
+                    color: _speechListen
+                        ? scheme.error
+                        : (_speechReady
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant.withOpacity(0.45)),
+                  ),
+                ),
               ),
               ColumnSpacer(0.03),
               LoadingButton(

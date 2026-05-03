@@ -13,12 +13,14 @@ class CustomTextFormField extends StatelessWidget {
   final TextInputType? textInputType;
   final int maxLines;
   final bool readOnly;
+  final Widget? suffixIcon;
 
   const CustomTextFormField({
     required this.controller,
     required this.labelText,
     required this.obscure,
     this.prefixIcon,
+    this.suffixIcon,
     this.validator,
     this.autovalidate = false,
     this.textInputType,
@@ -57,6 +59,7 @@ class CustomTextFormField extends StatelessWidget {
             prefixIcon: prefixIcon != null
                 ? Icon(prefixIcon, color: scheme.primary.withOpacity(0.85))
                 : null,
+            suffixIcon: suffixIcon,
           ).applyDefaults(baseDecoration),
           validator: validator,
         ),

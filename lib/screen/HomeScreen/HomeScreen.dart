@@ -31,6 +31,8 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
   final OnNavigateToDisease? onNavigateToDisease;
   final OnNavigateToTab? onNavigateToTab;
 
+  static const double _wideBreakpoint = 560;
+
   @override
   Widget build(BuildContext context) {
     ScreenUtils.init(context);
@@ -41,11 +43,11 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
     final double height = getScreenHeight(context);
     final bool isCompact = width < 360 || height < 640;
     final double horizontalPadding = isCompact ? 16.0 : 20.0;
-    final double sectionSpacing = isCompact ? 20.0 : 24.0;
+    final double sectionGap = isCompact ? 22.0 : 28.0;
     final double titleSize = isCompact ? 20.0 : 22.0;
     final double bodySize = isCompact ? 13.0 : 14.0;
-
-    final double carouselH = (height * 0.22).clamp(132.0, 198.0);
+    final double carouselH = (height * 0.21).clamp(128.0, 190.0);
+    final bool useGrid = width >= _wideBreakpoint;
 
     return Scaffold(
       body: CustomScrollView(
@@ -54,9 +56,9 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
         ),
         slivers: [
           SliverToBoxAdapter(
-            child: _HeaderBanner(
+            child: _HomeShell(
               horizontalPadding: horizontalPadding,
-              sectionSpacing: sectionSpacing,
+              sectionGap: sectionGap,
               isCompact: isCompact,
               bodySize: bodySize,
               onSearchTap: () => _showHomeSearchSheet(
@@ -64,36 +66,72 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
                 onNavigateToDisease: onNavigateToDisease,
                 onNavigateToTab: onNavigateToTab,
               ),
+              onProfileTap: () {
+                HapticFeedback.lightImpact();
+                onNavigateToTab?.call(3);
+              },
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildHeroCard(
-                    context,
-                    scheme,
-                    theme,
-                    titleSize,
-                    bodySize,
+                  _PrimaryCarePanel(
+                    scheme: scheme,
+                    theme: theme,
+                    titleSize: titleSize,
+                    bodySize: bodySize,
+                    onPrimaryTap: () {
+                      HapticFeedback.lightImpact();
+                      onNavigateToDisease?.call();
+                    },
                   ),
-                  SizedBox(height: sectionSpacing),
-                  _buildCarouselSection(context, scheme, carouselH),
-                  SizedBox(height: sectionSpacing),
-                  _buildSectionTitle(context, theme, 'Quick actions', isCompact ? 16 : 17),
-                  const SizedBox(height: 12),
-                  _buildCategoriesRow(
-                    context,
-                    scheme,
-                    isCompact,
-                    onNavigateToDisease,
+                  SizedBox(height: sectionGap),
+                  _HomeSection(
+                    title: 'Inspiration',
+                    subtitle: 'Care tips and visuals',
+                    child: _CarouselCard(
+                      scheme: scheme,
+                      height: carouselH,
+                    ),
                   ),
-                  SizedBox(height: sectionSpacing),
-                  _buildPetsSection(
-                    context,
-                    theme,
-                    scheme,
-                    isCompact,
-                    bodySize,
+                  SizedBox(height: sectionGap),
+                  _HomeSection(
+                    title: 'Services',
+                    subtitle: 'Pick a workflow — each opens the checker tab',
+                    action: TextButton(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        onNavigateToDisease?.call();
+                      },
+                      child: const Text('Open checker'),
+                    ),
+                    child: _ServicesBlock(
+                      scheme: scheme,
+                      isCompact: isCompact,
+                      useGrid: useGrid,
+                      onNavigateToDisease: onNavigateToDisease,
+                    ),
                   ),
-                  SizedBox(height: sectionSpacing * 1.5),
+                  SizedBox(height: sectionGap),
+                  _HomeSection(
+                    title: 'My pets',
+                    subtitle:
+                        'Swipe a card, then continue to food or medicine from the checker.',
+                    action: TextButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        onNavigateToTab?.call(2);
+                      },
+                      icon: Icon(Icons.history_rounded, size: 18, color: scheme.primary),
+                      label: const Text('Activity'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.primary,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    child: _PetsPanel(scheme: scheme),
+                  ),
+                  SizedBox(height: sectionGap * 0.85),
+                  _TipBanner(scheme: scheme, theme: theme),
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
                 ],
               ),
             ),
@@ -102,34 +140,221 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
       ),
     );
   }
+}
 
-  Widget _buildHeroCard(
-    BuildContext context,
-    ColorScheme scheme,
-    ThemeData theme,
-    double titleSize,
-    double bodySize,
-  ) {
+/// Outer padding + soft background treatment for the scrollable column.
+class _HomeShell extends StatelessWidget {
+  const _HomeShell({
+    required this.horizontalPadding,
+    required this.sectionGap,
+    required this.isCompact,
+    required this.bodySize,
+    required this.onSearchTap,
+    required this.onProfileTap,
+    required this.child,
+  });
+
+  final double horizontalPadding;
+  final double sectionGap;
+  final bool isCompact;
+  final double bodySize;
+  final VoidCallback onSearchTap;
+  final VoidCallback onProfileTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 200,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  scheme.primaryContainer.withOpacity(0.35),
+                  scheme.surface.withOpacity(0),
+                ],
+              ), 
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.only(top: sectionGap * 0.15),
+                  child: _HomeTopBar(
+                    bodySize: bodySize,
+                    isCompact: isCompact,
+                    onSearchTap: onSearchTap,
+                    onProfileTap: onProfileTap,
+                  ),
+                ),
+              ),
+              SizedBox(height: sectionGap * 0.85),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeTopBar extends StatelessWidget {
+  const _HomeTopBar({
+    required this.bodySize,
+    required this.isCompact,
+    required this.onSearchTap,
+    required this.onProfileTap,
+  });
+
+  final double bodySize;
+  final bool isCompact;
+  final VoidCallback onSearchTap;
+  final VoidCallback onProfileTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _timeBasedGreeting(),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pet care assistant',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.55,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'One place for skin checks, food fit, and meds.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _ProfileAvatarButton(
+              onTap: onProfileTap,
+            ),
+          ],
+        ),
+        SizedBox(height: isCompact ? 12 : 14),
+        Row(
+          children: [
+            Expanded(
+              child: _SearchPill(
+                bodySize: bodySize,
+                onTap: onSearchTap,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileAvatarButton extends StatelessWidget {
+  const _ProfileAvatarButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        customBorder: const CircleBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Icon(Icons.person_rounded, color: scheme.primary, size: 22),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrimaryCarePanel extends StatelessWidget {
+  const _PrimaryCarePanel({
+    required this.scheme,
+    required this.theme,
+    required this.titleSize,
+    required this.bodySize,
+    required this.onPrimaryTap,
+  });
+
+  final ColorScheme scheme;
+  final ThemeData theme;
+  final double titleSize;
+  final double bodySize;
+  final VoidCallback onPrimaryTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            scheme.primaryContainer.withOpacity(0.65),
-            scheme.secondaryContainer.withOpacity(0.35),
+            scheme.primaryContainer.withOpacity(0.7),
+            scheme.secondaryContainer.withOpacity(0.4),
             scheme.surfaceContainerHighest,
           ],
         ),
-        border: Border.all(color: scheme.outline.withOpacity(0.12)),
+        border: Border.all(color: scheme.outline.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
-            color: scheme.primary.withOpacity(0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: scheme.primary.withOpacity(0.07),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -138,141 +363,248 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
         children: [
           Row(
             children: [
-              Icon(Icons.spa_rounded, color: scheme.primary, size: 22),
-              const SizedBox(width: 8),
-              Text(
-                'Skin health screening',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, size: 16, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Smart check',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             'Dog skin disease diagnosis',
             style: theme.textTheme.titleLarge?.copyWith(
               fontSize: titleSize,
               fontWeight: FontWeight.w800,
-              height: 1.2,
-              letterSpacing: -0.4,
+              height: 1.15,
+              letterSpacing: -0.45,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Upload a photo, note symptoms, then explore food fit and care tips — guided by ML.',
+            'Add a clear photo and symptoms. Then open food or medicine help from the same flow.',
             style: theme.textTheme.bodyMedium?.copyWith(
               fontSize: bodySize,
               color: scheme.onSurfaceVariant,
               height: 1.45,
             ),
           ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: onPrimaryTap,
+            icon: const Icon(Icons.play_arrow_rounded, size: 22),
+            label: const Text('Start skin check'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildCarouselSection(
-    BuildContext context,
-    ColorScheme scheme,
-    double carouselHeight,
-  ) {
+class _HomeSection extends StatelessWidget {
+  const _HomeSection({
+    required this.title,
+    this.subtitle,
+    this.action,
+    required this.child,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Highlights',
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurfaceVariant,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 4,
+              height: 22,
+              margin: const EdgeInsets.only(top: 2, right: 10),
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(4),
               ),
-        ),
-        const SizedBox(height: 10),
-        Material(
-          color: scheme.surfaceContainerHighest,
-          elevation: 0,
-          shadowColor: scheme.shadow.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(20),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: SizedBox(
-              height: carouselHeight,
-              width: double.infinity,
-              child: CustomCarouselSlider(height: carouselHeight),
             ),
-          ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.35,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (action != null) action!,
+          ],
         ),
+        const SizedBox(height: 14),
+        child,
       ],
     );
   }
+}
 
-  Widget _buildSectionTitle(
-    BuildContext context,
-    ThemeData theme,
-    String text,
-    double fontSize,
-  ) {
-    return Text(
-      text,
-      style: theme.textTheme.titleMedium?.copyWith(
-        fontSize: fontSize.toDouble(),
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.3,
+class _CarouselCard extends StatelessWidget {
+  const _CarouselCard({
+    required this.scheme,
+    required this.height,
+  });
+
+  final ColorScheme scheme;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      elevation: 0,
+      shadowColor: scheme.shadow.withOpacity(0.1),
+      borderRadius: BorderRadius.circular(22),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: CustomCarouselSlider(height: height),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildCategoriesRow(
-    BuildContext context,
-    ColorScheme scheme,
-    bool isCompact,
-    OnNavigateToDisease? onNavigateToDisease,
-  ) {
-    final items = <_CategoryItem>[
-      _CategoryItem(
-        title: 'Skin diagnosis',
-        subtitle: 'Photo + symptoms',
-        icon: Icons.medical_information_rounded,
-        color: paleColor3,
-        onTap: onNavigateToDisease,
-      ),
-      _CategoryItem(
-        title: 'Food analysis',
-        subtitle: 'Allergy-aware',
-        icon: Icons.restaurant_rounded,
-        color: paleColor1,
-        onTap: onNavigateToDisease,
-      ),
-      _CategoryItem(
-        title: 'Medicine',
-        subtitle: 'Care suggestions',
-        icon: Icons.medication_rounded,
-        color: paleColor4,
-        onTap: onNavigateToDisease,
-      ),
-    ];
+class _ServicesBlock extends StatelessWidget {
+  const _ServicesBlock({
+    required this.scheme,
+    required this.isCompact,
+    required this.useGrid,
+    required this.onNavigateToDisease,
+  });
+
+  final ColorScheme scheme;
+  final bool isCompact;
+  final bool useGrid;
+  final OnNavigateToDisease? onNavigateToDisease;
+
+  List<_CategoryItem> get _items => [
+        _CategoryItem(
+          title: 'Skin diagnosis',
+          subtitle: 'Photo + symptoms',
+          icon: Icons.medical_information_rounded,
+          color: paleColor3,
+          onTap: onNavigateToDisease,
+        ),
+        _CategoryItem(
+          title: 'Food analysis',
+          subtitle: 'Allergy-aware',
+          icon: Icons.restaurant_rounded,
+          color: paleColor1,
+          onTap: onNavigateToDisease,
+        ),
+        _CategoryItem(
+          title: 'Medicine',
+          subtitle: 'Care suggestions',
+          icon: Icons.medication_rounded,
+          color: paleColor4,
+          onTap: onNavigateToDisease,
+        ),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (useGrid) {
+      const gap = 12.0;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final cellW = (constraints.maxWidth - gap * 2) / 3;
+          final narrowCard = cellW < 92;
+          final rowHeight = narrowCard ? 132.0 : 128.0;
+          return SizedBox(
+            height: rowHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: gap),
+                  Expanded(
+                    child: _CategoryCard(
+                      item: _items[i],
+                      width: double.infinity,
+                      height: rowHeight,
+                      isCompact: isCompact,
+                      narrowCard: narrowCard,
+                      scheme: scheme,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 10.0;
         final cardWidth = (constraints.maxWidth - gap * 2) / 3;
-        // Narrow cards need more vertical room for two text lines + icon row.
-        final bool narrowCard = cardWidth < 92;
-        final double cardHeight = narrowCard
-            ? 132.0
-            : (isCompact ? 120.0 : 128.0);
+        final narrowCard = cardWidth < 92;
+        final cardHeight = narrowCard ? 132.0 : (isCompact ? 120.0 : 128.0);
         return SizedBox(
           height: cardHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: items.length,
+            itemCount: _items.length,
             separatorBuilder: (_, __) => const SizedBox(width: gap),
             itemBuilder: (context, index) {
               return _CategoryCard(
-                item: items[index],
+                item: _items[index],
                 width: cardWidth,
                 height: cardHeight,
                 isCompact: isCompact,
@@ -285,174 +617,69 @@ class HomeScreenPage extends StatelessWidget with ResponsiveLayoutMixin {
       },
     );
   }
+}
 
-  Widget _buildPetsSection(
-    BuildContext context,
-    ThemeData theme,
-    ColorScheme scheme,
-    bool isCompact,
-    double bodySize,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'My pets',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: isCompact ? 16 : 17,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onNavigateToTab?.call(2);
-              },
-              icon: Icon(
-                Icons.history_rounded,
-                size: 18,
-                color: scheme.primary,
-              ),
-              label: Text(
-                'Activity',
-                style: TextStyle(
-                  fontSize: bodySize,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: TextButton.styleFrom(
-                foregroundColor: scheme.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Swipe cards to pick a dog for food or medicine flows.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.35,
+class _PetsPanel extends StatelessWidget {
+  const _PetsPanel({required this.scheme});
+
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(6, 14, 6, 18),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outline.withOpacity(0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 16),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withOpacity(0.85),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: scheme.outline.withOpacity(0.08)),
-          ),
-          child: const DogSwipeScreen(),
-        ),
-      ],
+        ],
+      ),
+      child: const DogSwipeScreen(),
     );
   }
 }
 
-/// Top-of-screen area with greeting, title, and search control.
-class _HeaderBanner extends StatelessWidget {
-  const _HeaderBanner({
-    required this.horizontalPadding,
-    required this.sectionSpacing,
-    required this.isCompact,
-    required this.bodySize,
-    required this.onSearchTap,
-    required this.child,
+class _TipBanner extends StatelessWidget {
+  const _TipBanner({
+    required this.scheme,
+    required this.theme,
   });
 
-  final double horizontalPadding;
-  final double sectionSpacing;
-  final bool isCompact;
-  final double bodySize;
-  final VoidCallback onSearchTap;
-  final Widget child;
+  final ColorScheme scheme;
+  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Stack(
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: 168,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  scheme.primaryContainer.withOpacity(0.4),
-                  scheme.surface.withOpacity(0),
-                ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outline.withOpacity(0.06)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.tips_and_updates_rounded, color: scheme.tertiary, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Tip: hold the phone steady and fill the frame with the affected area for clearer results.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: sectionSpacing * 0.35),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _timeBasedGreeting(),
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Pet care assistant',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.6,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _SearchPill(
-                          bodySize: bodySize,
-                          onTap: onSearchTap,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: sectionSpacing),
-              child,
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -471,29 +698,32 @@ class _SearchPill extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
       child: InkWell(
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.search_rounded, size: 22, color: scheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                'Search',
-                style: TextStyle(
-                  fontSize: bodySize,
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Search shortcuts & tools',
+                  style: TextStyle(
+                    fontSize: bodySize,
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
+              Icon(Icons.keyboard_arrow_up_rounded, color: scheme.outline, size: 22),
             ],
           ),
         ),

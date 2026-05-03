@@ -6,6 +6,7 @@ import 'package:rpskindisease/constants/routes.dart';
 import 'package:rpskindisease/constants/shared_preferences.dart';
 import 'package:rpskindisease/utils/Colors/Colors.dart';
 import 'package:rpskindisease/utils/navigation_utils.dart';
+import 'package:rpskindisease/utils/breed_stock_images.dart';
 import 'package:rpskindisease/utils/spacers/spacers.dart';
 import 'package:rpskindisease/widgets/AuthReusable/AuthReusable.dart';
 import 'package:rpskindisease/widgets/Drop_Down/drop_down.dart';
@@ -113,8 +114,10 @@ class _DogDetailScreenState extends State<DogDetailScreen> {
       "age": age.isNotEmpty ? int.tryParse(age) : null,
       "weight": weight.isNotEmpty ? double.tryParse(weight) : null,
       "gender": gender,
-      "image": widget.dogData["image"] ??
-          "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+      "image": resolveDogImageUrl(
+        breed: breed,
+        storedImageUrl: widget.dogData["image"]?.toString(),
+      ),
     });
   }
 

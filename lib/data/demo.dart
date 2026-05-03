@@ -2,6 +2,8 @@
 /// Set [useDemoData] to true to use dummy values instead of API calls.
 library;
 
+import 'package:rpskindisease/utils/breed_stock_images.dart';
+
 /// When true, all API calls are replaced with dummy data so the UI works without the backend.
 const bool useDemoData = false;
 
@@ -54,8 +56,10 @@ List<Map<String, dynamic>> get demoDogsList => [
         "age": 3,
         "weight": 28.5,
         "gender": "Male",
-        "image":
-            "https://images.pexels.com/photos/1805164/pexels-photo-1805164.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+        "image": resolveDogImageUrl(
+          breed: "Labrador Retriever",
+          storedImageUrl: null,
+        ),
       },
       {
         "id": "demo_dog_2",
@@ -64,8 +68,10 @@ List<Map<String, dynamic>> get demoDogsList => [
         "age": 2,
         "weight": 25.0,
         "gender": "Female",
-        "image":
-            "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+        "image": resolveDogImageUrl(
+          breed: "Golden Retriever",
+          storedImageUrl: null,
+        ),
       },
     ];
 
